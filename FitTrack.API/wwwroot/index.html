@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FitTrack — Prijava</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div class="container" style="padding-top:0;">
+  <div class="hero" style="border:none; margin-bottom:0;">
+    <div class="brand"><span class="stripe"></span> FitTrack</div>
+  </div>
+
+  <div class="form-narrow card">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="login">Prijava</button>
+      <button class="tab-btn" data-tab="registracija">Registracija</button>
+    </div>
+
+    <div id="tab-login" class="tab-panel active">
+      <form id="login-form">
+        <label for="login-email">Email</label>
+        <input id="login-email" type="email" required />
+        <label for="login-lozinka">Lozinka</label>
+        <input id="login-lozinka" type="password" required />
+        <button type="submit" class="btn btn-primary" style="width:100%; margin-top:22px;">Prijavi se</button>
+      </form>
+      <p class="muted" style="font-size:0.82rem; margin-top:16px;">
+        Administratorski nalog: <span class="mono">admin@gmail.com</span> / <span class="mono">admin1234</span>
+      </p>
+    </div>
+
+    <div id="tab-registracija" class="tab-panel">
+      <form id="reg-form">
+        <label for="reg-ime">Ime</label>
+        <input id="reg-ime" required />
+        <label for="reg-prezime">Prezime</label>
+        <input id="reg-prezime" required />
+        <label for="reg-email">Email</label>
+        <input id="reg-email" type="email" required />
+        <label for="reg-lozinka">Lozinka</label>
+        <input id="reg-lozinka" type="password" required minlength="6" />
+        <button type="submit" class="btn btn-primary" style="width:100%; margin-top:22px;">Kreiraj nalog</button>
+      </form>
+    </div>
+
+    <div id="error-box"></div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+  // Ako je korisnik već prijavljen, preusmeri ga na njegovu početnu stranicu.
+  if (getToken()) window.location.href = pocetnaStranica();
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      document.getElementById("error-box").innerHTML = "";
+    });
+  });
+
+  function prikaziGresku(poruka) {
+    document.getElementById("error-box").innerHTML = `<div class="error-box">${poruka}</div>`;
+  }
+
+  document.getElementById("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({
+          email: document.getElementById("login-email").value,
+          lozinka: document.getElementById("login-lozinka").value
+        })
+      });
+      setSession(res);
+      window.location.href = pocetnaStranica();
+    } catch (err) {
+      prikaziGresku(err.message);
+    }
+  });
+
+  document.getElementById("reg-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api("/auth/registracija", {
+        method: "POST",
+        body: JSON.stringify({
+          ime: document.getElementById("reg-ime").value,
+          prezime: document.getElementById("reg-prezime").value,
+          email: document.getElementById("reg-email").value,
+          lozinka: document.getElementById("reg-lozinka").value
+        })
+      });
+      setSession(res);
+      window.location.href = "raspored.html";
+    } catch (err) {
+      prikaziGresku(err.message);
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FitTrack — Administracija</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="stripe"></span> FitTrack</div>
+  <nav class="nav-links" id="nav-links"></nav>
+</div>
+
+<div class="container">
+  <div class="hero" style="padding-top:0;">
+    <div class="eyebrow">Administracija</div>
+    <h1>Upravljanje teretanom</h1>
+    <p>Treneri, tipovi članarina i raspored časova.</p>
+  </div>
+
+  <div id="poruka"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="treneri">Treneri</button>
+    <button class="tab-btn" data-tab="tipovi">Tipovi članarina</button>
+    <button class="tab-btn" data-tab="casovi">Časovi</button>
+    <button class="tab-btn" data-tab="rezervacije">Rezervacije</button>
+    <button class="tab-btn" data-tab="clanarine">Članarine</button>
+  </div>
+
+  <!-- TRENERI -->
+  <div id="tab-treneri" class="tab-panel active">
+    <div class="card" style="margin-bottom:20px;">
+      <h3 id="naslov-trener">Novi trener</h3>
+      <form id="form-trener">
+        <label>Ime</label><input id="t-ime" required />
+        <label>Prezime</label><input id="t-prezime" required />
+        <label>Specijalnost</label><input id="t-specijalnost" required />
+        <label>Biografija (opciono)</label><textarea id="t-bio" rows="2"></textarea>
+        <div style="display:flex; gap:10px; margin-top:16px;">
+          <button id="btn-trener-submit" type="submit" class="btn btn-primary">Dodaj trenera</button>
+          <button id="btn-trener-otkazi" type="button" class="btn btn-secondary" style="display:none;">Otkaži izmenu</button>
+        </div>
+      </form>
+    </div>
+    <table>
+      <thead><tr><th>Ime i prezime</th><th>Specijalnost</th><th></th></tr></thead>
+      <tbody id="tabela-treneri"></tbody>
+    </table>
+  </div>
+
+  <!-- TIPOVI ČLANARINA -->
+  <div id="tab-tipovi" class="tab-panel">
+    <div class="card" style="margin-bottom:20px;">
+      <h3 id="naslov-tip">Novi tip članarine</h3>
+      <form id="form-tip">
+        <label>Naziv</label><input id="tip-naziv" required />
+        <label>Opis (opciono)</label><textarea id="tip-opis" rows="2"></textarea>
+        <label>Cena (RSD)</label><input id="tip-cena" type="number" step="0.01" required />
+        <label>Trajanje (dana)</label><input id="tip-trajanje" type="number" required />
+        <label>Broj termina (prazno = neograničeno)</label><input id="tip-termini" type="number" />
+        <div style="display:flex; gap:10px; margin-top:16px;">
+          <button id="btn-tip-submit" type="submit" class="btn btn-primary">Dodaj tip</button>
+          <button id="btn-tip-otkazi" type="button" class="btn btn-secondary" style="display:none;">Otkaži izmenu</button>
+        </div>
+      </form>
+    </div>
+    <table>
+      <thead><tr><th>Naziv</th><th>Cena</th><th>Trajanje</th><th>Termini</th><th></th></tr></thead>
+      <tbody id="tabela-tipovi"></tbody>
+    </table>
+  </div>
+
+  <!-- ČASOVI -->
+  <div id="tab-casovi" class="tab-panel">
+    <div class="card" style="margin-bottom:20px;">
+      <h3 id="naslov-cas">Novi čas</h3>
+      <form id="form-cas">
+        <label>Naziv</label><input id="c-naziv" required />
+        <label>Opis (opciono)</label><textarea id="c-opis" rows="2"></textarea>
+        <label>Trener</label><select id="c-trener" required></select>
+        <label>Termin</label><input id="c-termin" type="datetime-local" required />
+        <label>Trajanje (min)</label><input id="c-trajanje" type="number" value="60" required />
+        <label>Kapacitet</label><input id="c-kapacitet" type="number" value="12" required />
+        <div style="display:flex; gap:10px; margin-top:16px;">
+          <button id="btn-cas-submit" type="submit" class="btn btn-primary">Zakaži čas</button>
+          <button id="btn-cas-otkazi" type="button" class="btn btn-secondary" style="display:none;">Otkaži izmenu</button>
+        </div>
+      </form>
+    </div>
+    <table>
+      <thead><tr><th>Naziv</th><th>Trener</th><th>Termin</th><th>Popunjenost</th><th>Status</th><th></th></tr></thead>
+      <tbody id="tabela-casovi"></tbody>
+    </table>
+  </div>
+
+  <!-- REZERVACIJE -->
+  <div id="tab-rezervacije" class="tab-panel">
+    <table>
+      <thead><tr><th>Korisnik</th><th>Čas</th><th>Trener</th><th>Termin časa</th><th>Rezervisano</th><th>Status</th></tr></thead>
+      <tbody id="tabela-rezervacije"></tbody>
+    </table>
+    <div id="rezervacije-empty" class="empty-state" style="display:none;">Još nema nijedne rezervacije.</div>
+  </div>
+
+  <!-- CLANARINE -->
+  <div id="tab-clanarine" class="tab-panel">
+    <table>
+      <thead><tr><th>Korisnik</th><th>Tip</th><th>Početak</th><th>Isticanje</th><th>Preostali termini</th><th>Auto-obnavljanje</th><th>Status</th></tr></thead>
+      <tbody id="tabela-clanarine"></tbody>
+    </table>
+    <div id="clanarine-empty" class="empty-state" style="display:none;">Još nema nijedne članarine.</div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+  requireAdmin();
+  renderNav("admin.html");
+
+  function prikaziPoruku(html, tip = "success-box") {
+    document.getElementById("poruka").innerHTML = `<div class="${tip}">${html}</div>`;
+    setTimeout(() => (document.getElementById("poruka").innerHTML = ""), 4000);
+  }
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  // ---------- TRENERI ----------
+  let treneriCache = [];
+  let editTrenerId = null;
+
+  async function ucitajTrenere() {
+    treneriCache = await api("/treneri");
+    document.getElementById("tabela-treneri").innerHTML = treneriCache.map(t => `
+      <tr>
+        <td>${t.ime} ${t.prezime}</td>
+        <td>${t.specijalnost}</td>
+        <td>
+          <button class="btn btn-secondary btn-sm" data-edit-id="${t.id}">Izmeni</button>
+          <button class="btn btn-danger btn-sm" data-id="${t.id}">Obriši</button>
+        </td>
+      </tr>
+    `).join("");
+
+    document.querySelectorAll("#tabela-treneri button[data-id]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        try {
+          await api(`/treneri/${btn.dataset.id}`, { method: "DELETE" });
+          prikaziPoruku("Trener obrisan.");
+          ucitajTrenere();
+        } catch (err) { prikaziPoruku(err.message, "error-box"); }
+      });
+    });
+
+    document.querySelectorAll("#tabela-treneri button[data-edit-id]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const trener = treneriCache.find(t => t.id === Number(btn.dataset.editId));
+        if (!trener) return;
+        editTrenerId = trener.id;
+        document.getElementById("t-ime").value = trener.ime;
+        document.getElementById("t-prezime").value = trener.prezime;
+        document.getElementById("t-specijalnost").value = trener.specijalnost;
+        document.getElementById("t-bio").value = trener.biografija || "";
+        document.getElementById("naslov-trener").textContent = "Izmeni trenera";
+        document.getElementById("btn-trener-submit").textContent = "Sačuvaj izmene";
+        document.getElementById("btn-trener-otkazi").style.display = "inline-flex";
+      });
+    });
+
+    // popuni select na formi za časove
+    const select = document.getElementById("c-trener");
+    select.innerHTML = treneriCache.map(t => `<option value="${t.id}">${t.ime} ${t.prezime}</option>`).join("");
+  }
+
+  function resetujFormuTrenera() {
+    editTrenerId = null;
+    document.getElementById("form-trener").reset();
+    document.getElementById("naslov-trener").textContent = "Novi trener";
+    document.getElementById("btn-trener-submit").textContent = "Dodaj trenera";
+    document.getElementById("btn-trener-otkazi").style.display = "none";
+  }
+
+  document.getElementById("btn-trener-otkazi").addEventListener("click", resetujFormuTrenera);
+
+  document.getElementById("form-trener").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const telo = {
+      ime: document.getElementById("t-ime").value,
+      prezime: document.getElementById("t-prezime").value,
+      specijalnost: document.getElementById("t-specijalnost").value,
+      biografija: document.getElementById("t-bio").value || null
+    };
+    try {
+      if (editTrenerId) {
+        await api(`/treneri/${editTrenerId}`, { method: "PUT", body: JSON.stringify({ id: editTrenerId, ...telo }) });
+        prikaziPoruku("Trener izmenjen.");
+      } else {
+        await api("/treneri", { method: "POST", body: JSON.stringify(telo) });
+        prikaziPoruku("Trener dodat.");
+      }
+      resetujFormuTrenera();
+      ucitajTrenere();
+    } catch (err) { prikaziPoruku(err.message, "error-box"); }
+  });
+
+  // ---------- TIPOVI ČLANARINA ----------
+  let tipoviCache = [];
+  let editTipId = null;
+
+  async function ucitajTipove() {
+    tipoviCache = await api("/tipovi-clanarina");
+    document.getElementById("tabela-tipovi").innerHTML = tipoviCache.map(t => `
+      <tr>
+        <td>${t.naziv}</td>
+        <td class="mono">${t.cena.toFixed(0)} RSD</td>
+        <td>${t.trajanjeDana} d.</td>
+        <td>${t.brojTermina === null ? "∞" : t.brojTermina}</td>
+        <td>
+          <button class="btn btn-secondary btn-sm" data-edit-id="${t.id}">Izmeni</button>
+          <button class="btn btn-danger btn-sm" data-id="${t.id}">Obriši</button>
+        </td>
+      </tr>
+    `).join("");
+
+    document.querySelectorAll("#tabela-tipovi button[data-id]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        try {
+          await api(`/tipovi-clanarina/${btn.dataset.id}`, { method: "DELETE" });
+          prikaziPoruku("Tip članarine obrisan.");
+          ucitajTipove();
+        } catch (err) { prikaziPoruku(err.message, "error-box"); }
+      });
+    });
+
+    document.querySelectorAll("#tabela-tipovi button[data-edit-id]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tip = tipoviCache.find(t => t.id === Number(btn.dataset.editId));
+        if (!tip) return;
+        editTipId = tip.id;
+        document.getElementById("tip-naziv").value = tip.naziv;
+        document.getElementById("tip-opis").value = tip.opis || "";
+        document.getElementById("tip-cena").value = tip.cena;
+        document.getElementById("tip-trajanje").value = tip.trajanjeDana;
+        document.getElementById("tip-termini").value = tip.brojTermina ?? "";
+        document.getElementById("naslov-tip").textContent = "Izmeni tip članarine";
+        document.getElementById("btn-tip-submit").textContent = "Sačuvaj izmene";
+        document.getElementById("btn-tip-otkazi").style.display = "inline-flex";
+      });
+    });
+  }
+
+  function resetujFormuTipa() {
+    editTipId = null;
+    document.getElementById("form-tip").reset();
+    document.getElementById("naslov-tip").textContent = "Novi tip članarine";
+    document.getElementById("btn-tip-submit").textContent = "Dodaj tip";
+    document.getElementById("btn-tip-otkazi").style.display = "none";
+  }
+
+  document.getElementById("btn-tip-otkazi").addEventListener("click", resetujFormuTipa);
+
+  document.getElementById("form-tip").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const terminiVal = document.getElementById("tip-termini").value;
+    const telo = {
+      naziv: document.getElementById("tip-naziv").value,
+      opis: document.getElementById("tip-opis").value || null,
+      cena: Number(document.getElementById("tip-cena").value),
+      trajanjeDana: Number(document.getElementById("tip-trajanje").value),
+      brojTermina: terminiVal ? Number(terminiVal) : null
+    };
+    try {
+      if (editTipId) {
+        await api(`/tipovi-clanarina/${editTipId}`, { method: "PUT", body: JSON.stringify({ id: editTipId, ...telo }) });
+        prikaziPoruku("Tip članarine izmenjen.");
+      } else {
+        await api("/tipovi-clanarina", { method: "POST", body: JSON.stringify(telo) });
+        prikaziPoruku("Tip članarine dodat.");
+      }
+      resetujFormuTipa();
+      ucitajTipove();
+    } catch (err) { prikaziPoruku(err.message, "error-box"); }
+  });
+
+  // ---------- ČASOVI ----------
+  let casoviCache = [];
+  let editCasId = null;
+
+  async function ucitajCasove() {
+    casoviCache = await api("/casovi/svi");
+    document.getElementById("tabela-casovi").innerHTML = casoviCache.map(c => `
+      <tr>
+        <td>${c.naziv}</td>
+        <td>${c.trenerImePrezime}</td>
+        <td class="mono">${formatDatum(c.termin)}</td>
+        <td>${c.kapacitet - c.brojSlobodnihMesta} / ${c.kapacitet}</td>
+        <td><span class="${pillClass(c.status)}">${c.status}</span></td>
+        <td>${c.status === "Zakazan" ? `
+          <button class="btn btn-secondary btn-sm" data-edit-id="${c.id}">Izmeni</button>
+          <button class="btn btn-danger btn-sm" data-id="${c.id}">Otkaži čas</button>
+        ` : ""}</td>
+      </tr>
+    `).join("");
+
+    document.querySelectorAll("#tabela-casovi button[data-id]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Otkazati čas? Sve rezervacije će biti otkazane, a korisnicima vraćeni termini.")) return;
+        try {
+          await api(`/casovi/${btn.dataset.id}/otkazi`, { method: "POST" });
+          prikaziPoruku("Čas otkazan.");
+          ucitajCasove();
+        } catch (err) { prikaziPoruku(err.message, "error-box"); }
+      });
+    });
+
+    document.querySelectorAll("#tabela-casovi button[data-edit-id]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const cas = casoviCache.find(c => c.id === Number(btn.dataset.editId));
+        if (!cas) return;
+        editCasId = cas.id;
+        document.getElementById("c-naziv").value = cas.naziv;
+        document.getElementById("c-opis").value = cas.opis || "";
+        document.getElementById("c-trener").value = cas.trenerId;
+        document.getElementById("c-termin").value = cas.termin.slice(0, 16);
+        document.getElementById("c-trajanje").value = cas.trajanjeMinuta;
+        document.getElementById("c-kapacitet").value = cas.kapacitet;
+        document.getElementById("naslov-cas").textContent = "Izmeni čas";
+        document.getElementById("btn-cas-submit").textContent = "Sačuvaj izmene";
+        document.getElementById("btn-cas-otkazi").style.display = "inline-flex";
+      });
+    });
+  }
+
+  function resetujFormuCasa() {
+    editCasId = null;
+    document.getElementById("form-cas").reset();
+    document.getElementById("c-trajanje").value = 60;
+    document.getElementById("c-kapacitet").value = 12;
+    document.getElementById("naslov-cas").textContent = "Novi čas";
+    document.getElementById("btn-cas-submit").textContent = "Zakaži čas";
+    document.getElementById("btn-cas-otkazi").style.display = "none";
+  }
+
+  document.getElementById("btn-cas-otkazi").addEventListener("click", resetujFormuCasa);
+
+  document.getElementById("form-cas").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const telo = {
+      naziv: document.getElementById("c-naziv").value,
+      opis: document.getElementById("c-opis").value || null,
+      trenerId: Number(document.getElementById("c-trener").value),
+      // NE koristimo new Date(...).toISOString() - to bi tiho pomerilo vreme za razliku
+      // lokalne vremenske zone, jer formatDatum() na prikazu NE radi tu istu konverziju
+      // unazad (tretira vraćeni string kao "sirovo" vreme). Šaljemo tačno ono što je
+      // upisano u polje, bez ikakve TZ konverzije - tako je round-trip (prikaz -> izmena
+      // -> snimanje -> prikaz) neizmenjen ako korisnik ne dirne sam termin.
+      termin: document.getElementById("c-termin").value + ":00",
+      trajanjeMinuta: Number(document.getElementById("c-trajanje").value),
+      kapacitet: Number(document.getElementById("c-kapacitet").value)
+    };
+    try {
+      if (editCasId) {
+        await api(`/casovi/${editCasId}`, { method: "PUT", body: JSON.stringify({ id: editCasId, ...telo }) });
+        prikaziPoruku("Čas izmenjen.");
+      } else {
+        await api("/casovi", { method: "POST", body: JSON.stringify(telo) });
+        prikaziPoruku("Čas zakazan.");
+      }
+      resetujFormuCasa();
+      ucitajCasove();
+    } catch (err) { prikaziPoruku(err.message, "error-box"); }
+  });
+
+  // ---------- REZERVACIJE (samo pregled) ----------
+  async function ucitajRezervacije() {
+    const rezervacije = await api("/rezervacije/sve");
+    const tbody = document.getElementById("tabela-rezervacije");
+    const empty = document.getElementById("rezervacije-empty");
+
+    if (rezervacije.length === 0) {
+      tbody.innerHTML = "";
+      empty.style.display = "block";
+      return;
+    }
+    empty.style.display = "none";
+
+    tbody.innerHTML = rezervacije.map(r => `
+      <tr>
+        <td>${r.korisnikImePrezime}<br><span class="muted" style="font-size:0.8rem;">${r.korisnikEmail}</span></td>
+        <td>${r.nazivCasa}</td>
+        <td>${r.trenerImePrezime}</td>
+        <td class="mono">${formatDatum(r.terminCasa)}</td>
+        <td class="mono">${formatDatum(r.datumRezervacije)}</td>
+        <td><span class="${pillClass(r.status)}">${r.status}</span></td>
+      </tr>
+    `).join("");
+  }
+
+  // ---------- CLANARINE (samo pregled) ----------
+  async function ucitajClanarine() {
+    const clanarine = await api("/clanarine/sve");
+    const tbody = document.getElementById("tabela-clanarine");
+    const empty = document.getElementById("clanarine-empty");
+
+    if (clanarine.length === 0) {
+      tbody.innerHTML = "";
+      empty.style.display = "block";
+      return;
+    }
+    empty.style.display = "none";
+
+    tbody.innerHTML = clanarine.map(c => `
+      <tr>
+        <td>${c.korisnikImePrezime}<br><span class="muted" style="font-size:0.8rem;">${c.korisnikEmail}</span></td>
+        <td>${c.nazivTipa}</td>
+        <td class="mono">${formatDatum(c.datumPocetka)}</td>
+        <td class="mono">${formatDatum(c.datumIsteka)}</td>
+        <td>${c.brojPreostalihTermina ?? "neograničeno"}</td>
+        <td>${c.autoObnavljanje ? "da" : "ne"}</td>
+        <td><span class="${pillClass(c.status)}">${c.status}</span></td>
+      </tr>
+    `).join("");
+  }
+
+  ucitajTrenere();
+  ucitajTipove();
+  ucitajCasove();
+  ucitajRezervacije();
+  ucitajClanarine();
+</script>
+</body>
+</html>

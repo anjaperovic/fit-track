@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FitTrack — Raspored</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="stripe"></span> FitTrack</div>
+  <nav class="nav-links" id="nav-links"></nav>
+</div>
+
+<div class="container">
+  <div class="hero" style="padding-top:0;">
+    <div class="eyebrow">Raspored časova</div>
+    <h1>Rezerviši svoj sledeći trening</h1>
+    <p>Pregledaj dostupne grupne časove i rezerviši mesto — potrebna je aktivna članarina.</p>
+  </div>
+
+  <div class="card" style="margin-bottom:20px; max-width:320px;">
+    <label for="filter-specijalnost">Oblast treninga</label>
+    <select id="filter-specijalnost">
+      <option value="">Sve oblasti</option>
+    </select>
+  </div>
+
+  <div id="poruka"></div>
+  <div id="lista" class="grid"></div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+  requireAuth();
+  renderNav("raspored.html");
+
+  function prikaziPoruku(html, tip = "success-box") {
+    document.getElementById("poruka").innerHTML = `<div class="${tip}">${html}</div>`;
+    setTimeout(() => (document.getElementById("poruka").innerHTML = ""), 4000);
+  }
+
+  let sviCasovi = [];
+
+  async function ucitajRaspored() {
+    const lista = document.getElementById("lista");
+    const izabranaOblast = document.getElementById("filter-specijalnost").value;
+    lista.innerHTML = `<p class="muted">Učitavanje...</p>`;
+
+    try {
+      sviCasovi = await api("/casovi");
+      if (sviCasovi.length === 0) {
+        lista.innerHTML = `<div class="empty-state">Trenutno nema zakazanih časova.</div>`;
+        return;
+      }
+
+      const oblasti = [...new Set(sviCasovi.map(c => c.specijalnost).filter(Boolean))].sort();
+      const select = document.getElementById("filter-specijalnost");
+      select.innerHTML = `<option value="">Sve oblasti</option>` +
+        oblasti.map(o => `<option value="${o}">${o}</option>`).join("");
+      select.value = oblasti.includes(izabranaOblast) ? izabranaOblast : "";
+
+      prikaziCasove(select.value ? sviCasovi.filter(c => c.specijalnost === select.value) : sviCasovi);
+    } catch (err) {
+      lista.innerHTML = `<div class="error-box">${err.message}</div>`;
+    }
+  }
+
+  function prikaziCasove(casovi) {
+    const lista = document.getElementById("lista");
+
+    if (casovi.length === 0) {
+      lista.innerHTML = `<div class="empty-state">Nema časova za izabranu oblast.</div>`;
+      return;
+    }
+
+    lista.innerHTML = casovi.map(c => `
+      <div class="card stack">
+        <div class="row-between">
+          <h3 style="margin:0;">${c.naziv}</h3>
+          <span class="${pillClass(c.status)}">${c.status}</span>
+        </div>
+        <p class="muted" style="margin:4px 0;">${c.opis || ""}</p>
+        <p style="margin:4px 0;">🧑‍🏫 ${c.trenerImePrezime} · <span class="muted">${c.specijalnost}</span></p>
+        <p class="mono" style="margin:4px 0;">🕐 ${formatDatum(c.termin)} · ${c.trajanjeMinuta} min</p>
+        <p class="muted" style="margin:4px 0 12px;">Slobodno mesta: <span class="mono">${c.brojSlobodnihMesta} / ${c.kapacitet}</span></p>
+        <button class="btn btn-primary" data-id="${c.id}" ${c.status !== "Zakazan" || c.brojSlobodnihMesta <= 0 ? "disabled" : ""}>
+          ${c.brojSlobodnihMesta <= 0 ? "Popunjeno" : "Rezerviši"}
+        </button>
+      </div>
+    `).join("");
+
+    lista.querySelectorAll("button[data-id]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        try {
+          await api("/rezervacije", { method: "POST", body: JSON.stringify({ casId: Number(btn.dataset.id) }) });
+          prikaziPoruku("Uspešno rezervisano! Pogledaj svoje rezervacije u sekciji Moj nalog.");
+          ucitajRaspored();
+        } catch (err) {
+          prikaziPoruku(err.message, "error-box");
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
+  document.getElementById("filter-specijalnost").addEventListener("change", (e) => {
+    const izabrano = e.target.value;
+    prikaziCasove(izabrano ? sviCasovi.filter(c => c.specijalnost === izabrano) : sviCasovi);
+  });
+
+  ucitajRaspored();
+</script>
+</body>
+</html>

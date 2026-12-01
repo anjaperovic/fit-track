@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="FitTrack.Domain/FitTrack.Domain.csproj" />
+  <Project Path="FitTrack.Application/FitTrack.Application.csproj" />
+  <Project Path="FitTrack.Infrastructure/FitTrack.Infrastructure.csproj" />
+  <Project Path="FitTrack.API/FitTrack.API.csproj" />
+</Solution>

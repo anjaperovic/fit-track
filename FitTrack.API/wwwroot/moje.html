@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FitTrack — Moj nalog</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="stripe"></span> FitTrack</div>
+  <nav class="nav-links" id="nav-links"></nav>
+</div>
+
+<div class="container">
+  <div class="hero" style="padding-top:0;">
+    <div class="eyebrow">Moj nalog</div>
+    <h1>Članarine i rezervacije</h1>
+    <p>Preostali termini se automatski ažuriraju kad rezervišeš ili otkažeš čas — a kad ti članarina istekne, pozadinski servis je sam obnavlja ako si to uključio.</p>
+  </div>
+
+  <div id="poruka"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="clanarine">Moje članarine</button>
+    <button class="tab-btn" data-tab="rezervacije">Moje rezervacije</button>
+    <button class="tab-btn" data-tab="kupovina">Kupi članarinu</button>
+  </div>
+
+  <div id="tab-clanarine" class="tab-panel active">
+    <div id="lista-clanarine" class="grid"></div>
+  </div>
+
+  <div id="tab-rezervacije" class="tab-panel">
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>Čas</th><th>Trener</th><th>Termin</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody id="tabela-rezervacije"></tbody>
+      </table>
+      <div id="rezervacije-empty" class="empty-state" style="display:none;">Još nemaš nijednu rezervaciju.</div>
+    </div>
+  </div>
+
+  <div id="tab-kupovina" class="tab-panel">
+    <div id="lista-tipovi" class="grid"></div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+  requireAuth();
+  renderNav("moje.html");
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  function prikaziPoruku(html, tip = "success-box") {
+    document.getElementById("poruka").innerHTML = `<div class="${tip}">${html}</div>`;
+    setTimeout(() => (document.getElementById("poruka").innerHTML = ""), 4000);
+  }
+
+  async function ucitajClanarine() {
+    const el = document.getElementById("lista-clanarine");
+    el.innerHTML = `<p class="muted">Učitavanje...</p>`;
+    const clanarine = await api("/clanarine/moje");
+
+    if (clanarine.length === 0) {
+      el.innerHTML = `<div class="empty-state">Nemaš još nijednu članarinu. Pređi na tab "Kupi članarinu".</div>`;
+      return;
+    }
+
+    el.innerHTML = clanarine.map(c => `
+      <div class="card">
+        <div class="row-between" style="align-items:flex-start;">
+          <div class="stack">
+            <h3 style="margin:0;">${c.nazivTipa}</h3>
+            <span class="${pillClass(c.status)}">${c.status}</span>
+          </div>
+          <div class="termin-ring">
+            <div class="termin-ring-inner">${c.brojPreostalihTermina === null ? "∞" : c.brojPreostalihTermina}</div>
+          </div>
+        </div>
+        <p class="muted" style="margin:14px 0 4px;">Period: <span class="mono">${formatDatum(c.datumPocetka)} → ${formatDatum(c.datumIsteka)}</span></p>
+        ${c.status === "Aktivna" ? `
+          <label class="checkbox-row" style="margin-top:14px;">
+            <input type="checkbox" data-id="${c.id}" class="auto-obnavljanje" ${c.autoObnavljanje ? "checked" : ""} />
+            <span class="muted" style="font-size:0.85rem;">Automatski obnovi kad istekne</span>
+          </label>
+          <button class="btn btn-danger btn-sm otkazi-clanarinu" data-id="${c.id}" style="margin-top:10px;">Otkaži članarinu</button>
+        ` : ""}
+      </div>
+    `).join("");
+
+    el.querySelectorAll(".auto-obnavljanje").forEach(cb => {
+      cb.addEventListener("change", async () => {
+        try {
+          await api(`/clanarine/${cb.dataset.id}/auto-obnavljanje`, {
+            method: "PATCH",
+            body: JSON.stringify({ autoObnavljanje: cb.checked })
+          });
+          prikaziPoruku("Podešavanje sačuvano.");
+        } catch (err) {
+          prikaziPoruku(err.message, "error-box");
+          cb.checked = !cb.checked;
+        }
+      });
+    });
+      el.querySelectorAll(".otkazi-clanarinu").forEach(btn => {
+          btn.addEventListener("click", async () => {
+              if (!confirm("Sigurno želiš da otkažeš članarinu? Ovo se ne može poništiti.")) return;
+              btn.disabled = true;
+              try {
+                  await api(`/clanarine/${btn.dataset.id}/otkazi`, { method: "POST" });
+                  prikaziPoruku("Članarina otkazana.");
+                  ucitajClanarine();
+              } catch (err) {
+                  prikaziPoruku(err.message, "error-box");
+                  btn.disabled = false;
+              }
+          });
+      });
+  }
+
+  async function ucitajRezervacije() {
+    const rezervacije = await api("/rezervacije/moje");
+    const tbody = document.getElementById("tabela-rezervacije");
+    const empty = document.getElementById("rezervacije-empty");
+
+    if (rezervacije.length === 0) {
+      tbody.innerHTML = "";
+      empty.style.display = "block";
+      return;
+    }
+    empty.style.display = "none";
+
+    tbody.innerHTML = rezervacije.map(r => `
+      <tr>
+        <td>${r.nazivCasa}</td>
+        <td>${r.trenerImePrezime}</td>
+        <td class="mono">${formatDatum(r.terminCasa)}</td>
+        <td><span class="${pillClass(r.status)}">${r.status}</span></td>
+        <td>
+          ${r.status === "Rezervisano" ? `<button class="btn btn-danger btn-sm" data-id="${r.id}">Otkaži</button>` : ""}
+        </td>
+      </tr>
+    `).join("");
+
+    tbody.querySelectorAll("button[data-id]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        try {
+          await api(`/rezervacije/${btn.dataset.id}/otkazi`, { method: "POST" });
+          prikaziPoruku("Rezervacija otkazana, termin je vraćen u tvoju članarinu.");
+          ucitajRezervacije();
+          ucitajClanarine();
+        } catch (err) {
+          prikaziPoruku(err.message, "error-box");
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
+  async function ucitajTipove() {
+    const el = document.getElementById("lista-tipovi");
+    const tipovi = await api("/tipovi-clanarina");
+
+    el.innerHTML = tipovi.map(t => `
+      <div class="card stack">
+        <h3 style="margin:0;">${t.naziv}</h3>
+        <p class="muted" style="margin:4px 0;">${t.opis || ""}</p>
+        <p class="mono" style="font-size:1.3rem; margin:8px 0;">${t.cena.toFixed(0)} RSD</p>
+        <p class="muted" style="margin:0 0 12px; font-size:0.85rem;">
+          Trajanje: ${t.trajanjeDana} dana · Termini: ${t.brojTermina === null ? "neograničeno" : t.brojTermina}
+        </p>
+        <label class="checkbox-row">
+          <input type="checkbox" class="auto-checkbox" data-tip="${t.id}" />
+          <span class="muted" style="font-size:0.85rem;">Uključi automatsko obnavljanje</span>
+        </label>
+        <button class="btn btn-primary" data-tip-id="${t.id}" style="margin-top:8px;">Kupi</button>
+      </div>
+    `).join("");
+
+    el.querySelectorAll("button[data-tip-id]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const id = btn.dataset.tipId;
+        const auto = el.querySelector(`.auto-checkbox[data-tip="${id}"]`).checked;
+        btn.disabled = true;
+        try {
+          await api("/clanarine", {
+            method: "POST",
+            body: JSON.stringify({ tipClanarineId: Number(id), autoObnavljanje: auto })
+          });
+          prikaziPoruku("Članarina kupljena! Pogledaj tab 'Moje članarine'.");
+          document.querySelector('.tab-btn[data-tab="clanarine"]').click();
+          ucitajClanarine();
+        } catch (err) {
+          prikaziPoruku(err.message, "error-box");
+        }
+        btn.disabled = false;
+      });
+    });
+  }
+
+  ucitajClanarine();
+  ucitajRezervacije();
+  ucitajTipove();
+</script>
+</body>
+</html>

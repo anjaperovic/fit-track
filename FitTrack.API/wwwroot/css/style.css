@@ -1,0 +1,277 @@
+/* ============================================================
+   FitTrack — dizajn tokeni
+   Paleta: grafitno tamna pozadina + signalna narandžasta (akcija) +
+   limun-zelena (samo za "preostali termini" indikator - signatura).
+   Tipografija: Space Grotesk (naslovi, geometrijski/atletski), Inter (tekst),
+   JetBrains Mono (brojevi/vreme/badge-ovi).
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap');
+
+:root {
+  --bg: #1a1c20;
+  --surface: #23262c;
+  --surface-2: #2b2e35;
+  --border: #383c44;
+  --text: #edeef0;
+  --text-muted: #9a9da6;
+  --accent: #ff6b35;
+  --accent-dim: #a8461f;
+  --lime: #c6ff3d;
+  --danger: #ff5470;
+  --radius: 10px;
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  background-image:
+    repeating-linear-gradient(135deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 40px);
+  color: var(--text);
+  font-family: var(--font-body);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+h1, h2, h3, .display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0 0 0.4em;
+}
+
+a { color: var(--accent); text-decoration: none; }
+
+.container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 24px 64px;
+}
+
+/* --- Top bar --- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 32px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+
+.brand .stripe {
+  width: 10px;
+  height: 26px;
+  background: var(--accent);
+  transform: skewX(-12deg);
+  display: inline-block;
+}
+
+.nav-links {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.nav-links a, .nav-links button {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  font-weight: 500;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--font-body);
+}
+
+.nav-links a.active, .nav-links a:hover, .nav-links button:hover {
+  color: var(--text);
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+/* --- Cards --- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+/* --- Buttons --- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: none;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.btn-primary { background: var(--accent); color: #1a1c20; }
+.btn-primary:hover:not(:disabled) { background: #ff7f52; }
+
+.btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover:not(:disabled) { border-color: var(--accent); }
+
+.btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+.btn-danger:hover:not(:disabled) { background: rgba(255, 84, 112, 0.1); }
+
+.btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+
+/* --- Forms --- */
+label { display: block; font-size: 0.85rem; color: var(--text-muted); margin: 14px 0 6px; }
+input, select, textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+input[type="checkbox"] { width: auto; }
+.checkbox-row { display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; }
+.checkbox-row label { margin: 0; color: var(--text); }
+
+.form-narrow { max-width: 380px; margin: 40px auto; }
+
+/* --- Badges / status pills --- */
+.pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-family: var(--font-mono);
+}
+.pill-aktivna { background: rgba(198,255,61,0.14); color: var(--lime); }
+.pill-zakazan { background: rgba(198,255,61,0.14); color: var(--lime); }
+.pill-istekla, .pill-otkazan, .pill-otkazana { background: rgba(255,84,112,0.14); color: var(--danger); }
+.pill-odrzan, .pill-iskorisceno { background: rgba(154,157,166,0.16); color: var(--text-muted); }
+.pill-rezervisano { background: rgba(255,107,53,0.16); color: var(--accent); }
+
+/* --- Signature element: preostali termini ring --- */
+.termin-ring {
+  --pct: 100%;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.95rem;
+  background: conic-gradient(var(--lime) var(--pct), var(--surface-2) var(--pct));
+  flex-shrink: 0;
+}
+.termin-ring-inner {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* --- Hero --- */
+.hero {
+  padding: 48px 24px 40px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 32px;
+  position: relative;
+  overflow: hidden;
+}
+.hero .eyebrow {
+  font-family: var(--font-mono);
+  color: var(--accent);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin-bottom: 10px;
+}
+.hero h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); max-width: 620px; }
+.hero p { color: var(--text-muted); max-width: 520px; }
+
+/* --- Misc --- */
+.muted { color: var(--text-muted); }
+.mono { font-family: var(--font-mono); }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.stack { display: flex; flex-direction: column; gap: 6px; }
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text-muted);
+}
+.error-box {
+  background: rgba(255,84,112,0.1);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  margin: 14px 0;
+}
+.success-box {
+  background: rgba(198,255,61,0.1);
+  border: 1px solid var(--lime);
+  color: var(--lime);
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  margin: 14px 0;
+}
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+th { color: var(--text-muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+.tab-btn {
+  background: none; border: none; color: var(--text-muted); padding: 10px 16px;
+  cursor: pointer; font-family: var(--font-body); font-weight: 600; font-size: 0.92rem;
+  border-bottom: 2px solid transparent;
+}
+.tab-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+@media (max-width: 640px) {
+  .topbar { flex-direction: column; gap: 12px; align-items: flex-start; }
+}
