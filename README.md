@@ -1,5 +1,128 @@
 # FitTrack
 
+Gym management system
+
+Visitors register, buy a membership, browse the group class schedule and book sessions.
+The administrator manages trainers, membership types and the class schedule. A user's "state"
+(active membership, number of remaining sessions) changes through their own actions (booking/cancelling)
+and also **on its own over time**: a background service periodically expires memberships whose term has
+ended and, if the user has enabled it, renews them automatically, independently of any HTTP request.
+
+**Key business rules:**
+- A user can have at most one **active** membership at a time.
+- A class can be booked only if the class has a free spot, the user has an active membership, and (if the
+  membership type limits the number of sessions) the user has at least one session left.
+- A successful booking decreases `BrojPreostalihTermina` (remaining sessions) by 1, unless the type is unlimited.
+- Cancelling a booking, or the administrator cancelling an entire class, returns the session to the user.
+- When `DatumIsteka` (expiry date) passes, the background service (`ClanarinaObnavljanjeService`) sets the
+  status to `Istekla` (expired) and, if `AutoObnavljanje = true`, creates a new `Clanarina` (membership)
+  of the same type.
+
+## Architecture
+
+Clean Architecture with four projects. Dependencies point toward the center (Domain depends on nothing):
+
+```
+FitTrack.Domain           → entities, enums, repository interfaces (no external dependencies)
+FitTrack.Application       → CQRS commands/queries (MediatR), DTOs, FluentValidation validators
+FitTrack.Infrastructure    → EF Core (SQL Server LocalDB), Identity, JWT, repository implementations,
+                              background service
+FitTrack.API                → controllers, middleware, wwwroot (frontend), composition root
+```
+
+**Mediator pattern (MediatR / CQRS)**: every use case is a `Command` (write) or a `Query` (read),
+organized as a vertical slice in `Features/{Area}/{Commands,Queries}/{Operation}/` (request + handler +
+validator together for readability). `ValidationBehavior` is a MediatR pipeline behavior that automatically
+runs FluentValidation on every request before it reaches the handler.
+
+**Repository + Unit of Work pattern**: `IRepository<T>` and specific repository interfaces
+(`ITrenerRepository`, `ICasRepository`, ...) live in the Domain layer. The concrete EF Core implementations
+are in Infrastructure. `UnitOfWork` brings all repositories together (lazy initialization) and exposes
+`SaveChangesAsync()`.
+
+**Advanced feature: `ClanarinaObnavljanjeService`** is a `BackgroundService`
+(Microsoft.Extensions.Hosting). Independently of any HTTP request, it periodically goes through all active
+memberships, marks them as expired once their term ends, and automatically creates a new membership if the
+user enabled auto-renewal. The interval is configurable in `appsettings.json`
+(`ClanarinaObnavljanje:IntervalMinuta`). The default is 2 minutes to make it easy to demonstrate; in
+production this would run, for example, once a day.
+
+**Middleware**: `GlobalExceptionMiddleware` catches `NotFoundException` (404), `BusinessRuleException`
+(400, e.g. "the class is full") and FluentValidation's `ValidationException` (400, with a list of errors),
+and turns them into consistent JSON responses.
+
+## Tech stack
+
+**Backend:** ASP.NET Core Web API (.NET 10), Entity Framework Core, SQL Server LocalDB,
+ASP.NET Core Identity, JWT Bearer authentication, MediatR, FluentValidation, Scalar (API documentation)
+
+**Frontend:** plain HTML/CSS/JavaScript (no framework), served by the API itself from the `wwwroot`
+folder. No separate frontend server or CORS setup is needed.
+
+## Getting started
+
+### Prerequisites
+
+- .NET 10 SDK
+- SQL Server LocalDB, which comes with Visual Studio's "ASP.NET and web development" workload, so nothing
+  extra needs to be installed
+- Visual Studio 2022/2026 or any IDE with .NET support
+
+### Setup
+
+1. Open `FitTrack.slnx` in Visual Studio (or work from the terminal).
+2. Create the configuration file: in the `FitTrack.API` folder, copy `appsettings.Example.json` and name
+   the copy `appsettings.json`. (The real `appsettings.json` is not on GitHub because it contains the
+   secret JWT key.)
+   - The LocalDB connection string works without changes (`Server=(localdb)\mssqllocaldb;Database=FitTrackDb;...`).
+   - Replace `Jwt:Key` with any secret string of at least 32 characters.
+3. Run the API from Visual Studio (**https** profile) or from the terminal (from the root FitTrack folder):
+   ```
+   dotnet run --project FitTrack.API --launch-profile https
+   ```
+   The `FitTrackDb` database and all tables are created **automatically** on first run (the application
+   applies EF Core migrations itself), so you don't need to run `dotnet ef database update` manually.
+4. Open `https://localhost:7080` (or `http://localhost:5080`). The frontend loads automatically. The API
+   documentation (Scalar) is at `/scalar/v1`.
+
+   If the browser reports an HTTPS certificate problem, run `dotnet dev-certs https --trust` once.
+
+On first run, the roles (`Administrator`, `Clan`) and an administrator account are created automatically:
+- Email: `admin@gmail.com`
+- Password: `admin1234`
+
+### Project structure
+
+```
+FitTrack/
+├── FitTrack.Domain/
+│   ├── Entities/          (Trener, TipClanarine, Clanarina, Cas, Rezervacija)
+│   ├── Enums/
+│   └── Repositories/      (interfaces)
+├── FitTrack.Application/
+│   ├── Common/{Behaviors,Exceptions,Dtos}/
+│   └── Features/{Treneri,TipoviClanarina,Casovi,Clanarine,Rezervacije}/{Commands,Queries}/
+├── FitTrack.Infrastructure/
+│   ├── Data/               (FitTrackContext)
+│   ├── Identity/            (Korisnik)
+│   ├── Repositories/
+│   ├── Services/            (JwtTokenService)
+│   └── BackgroundServices/  (ClanarinaObnavljanjeService)
+├── FitTrack.API/
+│   ├── Controllers/
+│   ├── Middleware/
+│   ├── Handlers/
+│   └── wwwroot/             (frontend: index, raspored, moje, admin)
+```
+
+
+
+-----------------------------------------------------------------------------------------------
+
+
+
+# FitTrack
+
 Sistem za upravljanje teretanom
 
 Posetioci se registruju, kupuju članarinu, pregledaju raspored grupnih časova i rezervišu termine.
